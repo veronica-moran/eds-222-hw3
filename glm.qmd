@@ -146,7 +146,7 @@ ggplot(properties, aes(x = home_age, y = hazard)) +
 
 Describe the relationship between home age and the probability that a property is above the screening level. Which bins have too few properties to say much?
 
-_In general, there is a positive relationship between home age and property being at or above the screeing level. As home age increases, the probability of being above the screening level also increase. Bins with home ages below 60 years and above 120 years have too few properties, so there is not enough data to say much._
+_In general, there is a positive relationship between home age and property being at or above the screening level. As home age increases, the probability of being above the screening level also increase. Bins with home ages below 60 years and above 120 years have too few properties, so there is not enough data to say much._
 
 ### 1b. Fit the model
 
@@ -174,17 +174,17 @@ summary(age_glm)
 
 Fill in the blanks to interpret the slope in a complete sentence, including units.
 
-> For every additional year of home age, the log odds of soil lead above the screening level _[increase]_ by 0.03.
+> For every additional year of home age, the log odds of soil lead above the screening level _[increase]_ by 0.031.
 
 Fill in the blanks below to interpret the slope's p-value.
 
-$H_0$: the slope is equal to 0
+$H_0$: the slope is equal to 0.
 Home age has no relationship with the log-odds of soil lead being above the screening level.
 
-$H_A$: the slope is not equal to 0
+$H_A$: the slope is not equal to 0.
 Home age is associated with the log-odds of soil lead being above the screening level.
 
-With a p-value of 4.32e-5, we reject the null hypothesis and conclude there is evidence for home age being associated with the log-odds of soil lead being above the screening level.
+With a p-value of 4.32e-5 being less than 0.05, we reject the null hypothesis and conclude there is evidence of an effect of home age on the log-odds of soil lead being above the screening level.
 
 ### 1c. Convert log odds to probabilities
 
@@ -282,7 +282,7 @@ p_age[4] - p_age[3]
 
 Both changes are 10 years. Why aren't the changes in probability the same? Use your figure from 1c to explain.
 
-_At younger ages, less than 60 years, the probability increases slowly as age increases. There is a steeper increase between the ages of approximately 60-110 years, before slowing down again. The models predicted probability is not a straight line, it is a logistic curve. So the probabiliies will be different for different 10 year increases in home age._
+_The change in probability between home ages 30-40 is approximately 4.0% and approximately 7.4% for home ages 100-110. At younger ages, less than 60 years, the probability increases slowly as age increases. There is a steeper increase between the ages of approximately 60-110 years, before starting to flatten out. The model's predicted probability is not a straight line, it is a logistic curve. So the probabilities will be different for different 10 year increases in home age._
 
 ## 2. Logistic regression with multiple predictors
 
@@ -314,8 +314,8 @@ $$
 #| label: fit-hazard-glm
 
 hazard_glm <- glm(
-  _____,
-  family = _____,
+  hazard~home_age + dist_exide_km + area,
+  family = binomial(link = "logit"),
   data = properties
 )
 summary(hazard_glm)
@@ -323,11 +323,20 @@ summary(hazard_glm)
 
 Interpret the coefficients for `home_age` and `dist_exide_km` in complete sentences, including units. Remember that each coefficient describes the effect of that predictor _holding the other predictors constant_. Use the p-values to determine if the estimates are significantly different than 0.
 
-_Your answer here._
+$H_0$: the slope is equal to 0
+Home age has no relationship with the log-odds of soil lead being above the screening level, holding distance from Exide and sampling area constant.
 
-Compare the `home_age` coefficient to the one from `age_glm` in problem 1. Did accounting for distance and area change your conclusion about home age?
+$H_A$: the slope is not equal to 0
+Home age is associated with the log-odds of soil lead being above the screening level, holding distance from Exide and sampling area constant.
 
-_Your answer here._
+_For every additional year of home age, the log odds of soil lead being above the screening level increase by 0.028, holding distance from Exide and sampling area constant. With a p-value of 0.000289, we reject the null hypothesis and conclude there is evidence of an effect of home age on the log odds of soil lead being above screening level_
+
+_For every additional kilometer away from the exide facility, the log odds of soil lead being above the screening level decrease by 0.62, holding home age and sampling area constant. With a p-value of 0.15, we fail to reject the null hypothesis we do not find evidence of an effect of distance from exide on the log odds of soil lead being above screening level_
+
+Compare the `home_age` coefficient to the one from `age_glm` in problem 1. Did accounting for distance and area change your conclusion about 
+home age?
+
+_The home age coefficient decreased slightly from 0.031 to 0.028 after accounting for distance from Exide and sampling area. With a difference of only 0.003, this did not change the conclusion that older homes are more likely to have soil lead above the screening level._
 
 ### 2b. Visualize the predictions
 
@@ -343,13 +352,15 @@ With more than one predictor, a prediction grid needs a value for _every_ predic
 #| label: predict-hazard
 
 hazard_grid <- expand_grid(
-  home_age = _____,
-  area = _____,
-  dist_exide_km = _____
+  home_age = seq(min(properties$home_age),
+  max(properties$home_age),
+  by = 1),
+  area = unique(properties$area),
+  dist_exide_km = median(properties$dist_exide_km)
 )
 hazard_grid$p_hazard <- predict(
-  _____,
-  newdata = _____,
+  hazard_glm,
+  newdata = hazard_grid,
   type = "response"
 )
 ```
@@ -359,15 +370,15 @@ Plot the predicted probabilities as one line per area, on top of the jittered ra
 ```{r}
 #| label: plot-hazard-predictions
 
-ggplot(properties, aes(x = _____, y = _____, color = _____)) +
+ggplot(properties, aes(x = home_age, y = hazard, color = area)) +
   geom_point(
     position = position_jitter(height = 0.1, width = 0),
     shape = 21,
     alpha = 0.5
   ) +
   geom_line(
-    aes(y = _____),
-    data = _____,
+    aes(y = p_hazard),
+    data = hazard_grid,
     linewidth = 1.5
   ) +
   labs(
@@ -385,13 +396,26 @@ What does the model predict for a 100-year-old home at the median distance from 
 predict(
   hazard_glm,
   newdata = tibble(
-    home_age = _____,
-    area = _____,
-    dist_exide_km = _____
+    home_age = 100,
+    area = unique(properties$area),
+    dist_exide_km = median(properties$dist_exide_km)
   ),
   type = "response"
 )
+
+unique(properties$area)
+median(properties$dist_exide_km)
+summary(properties$dist_exide_km)
 ```
+
+The model predicts that the probability of soil being above the screening level for a 100-year-old home at the median distance from Exide (approximately 1.5 km) will be:
+
+- 0.693 for the ENA area
+
+- 0.544 for the ESA area 
+
+- 0.560 for the SS area
+
 
 ### 2c. Interpret
 
@@ -400,7 +424,8 @@ Answer the following questions in 2-3 sentences each.
 1. Based on your model, what would you tell the resident with the 100-year-old home? Use your predictions from 2b.
 2. The `dist_exide_km` coefficient was not significantly different from 0. Does that mean Exide didn't contaminate these neighborhoods? Think about the range of distances in the data and what the hypothesis test can and can't tell you.
 
-_Your answers here._
+_Based on the model, a 100-year-old home approximately 1.5 km from Exide has about a 54%–69% probability of having soil lead above the EPA screening level, depending on the sampling area. Homes in ESA and SS have similar predicted probabilities of about 55%–56%, while homes in ENA have a higher predicted probability of about 69%. We did not find evidence of an effect of distance from the Exide facility on soil lead being above EPA screening level, this only means our model was not able to detect a relationship, this does not mean that Exide did not contaminate those neighborhoods. The model estimated effect for every kilometer away from Exide. However, the distances within our data ranged between 1.2 and 2.9 kilometers, which is a limited range fordetecting effects. Including data from properties further away may help improve estimates to determine the relationship._
+
 
 ## 3. Simulate data for a Poisson regression
 
