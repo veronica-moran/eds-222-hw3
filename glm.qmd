@@ -1,7 +1,7 @@
 ---
 title: EDS 222 HW3
 subtitle: Generalized linear models
-author: Your Name Here
+author: Veronica Moran
 execute:
   eval: false
 ---
@@ -146,7 +146,7 @@ ggplot(properties, aes(x = home_age, y = hazard)) +
 
 Describe the relationship between home age and the probability that a property is above the screening level. Which bins have too few properties to say much?
 
-_In general, there is a positive relationship between home age and property being at or above the screening level. As home age increases, the probability of being above the screening level also increase. Bins with home ages below 60 years and above 120 years have too few properties, so there is not enough data to say much._
+_In general, there is a positive relationship between home age and property being at or above the screening level. As home age increases, the probability of being above the screening level also increases. Bins with home ages below 60 years and above 120 years have too few properties, so there is not enough data to say much._
 
 ### 1b. Fit the model
 
@@ -323,15 +323,15 @@ summary(hazard_glm)
 
 Interpret the coefficients for `home_age` and `dist_exide_km` in complete sentences, including units. Remember that each coefficient describes the effect of that predictor _holding the other predictors constant_. Use the p-values to determine if the estimates are significantly different than 0.
 
-$H_0$: the slope is equal to 0
+$H_0$: the slope is equal to 0.
 Home age has no relationship with the log-odds of soil lead being above the screening level, holding distance from Exide and sampling area constant.
 
-$H_A$: the slope is not equal to 0
+$H_A$: the slope is not equal to 0.
 Home age is associated with the log-odds of soil lead being above the screening level, holding distance from Exide and sampling area constant.
 
-_For every additional year of home age, the log odds of soil lead being above the screening level increase by 0.028, holding distance from Exide and sampling area constant. With a p-value of 0.000289, we reject the null hypothesis and conclude there is evidence of an effect of home age on the log odds of soil lead being above screening level_
+_For every additional year of home age, the log odds of soil lead being above the screening level increase by 0.028, holding distance from Exide and sampling area constant. With a p-value of 0.000289, we reject the null hypothesis and conclude there is evidence of an effect of home age on the log odds of soil lead being above screening level._
 
-_For every additional kilometer away from the exide facility, the log odds of soil lead being above the screening level decrease by 0.62, holding home age and sampling area constant. With a p-value of 0.15, we fail to reject the null hypothesis we do not find evidence of an effect of distance from exide on the log odds of soil lead being above screening level_
+_For every additional kilometer away from the Exide facility, the log odds of soil lead being above the screening level decrease by 0.62, holding home age and sampling area constant. With a p-value of 0.15, we fail to reject the null hypothesis, so we do not find evidence of an effect of distance from Exide on the log odds of soil lead being above screening level._
 
 Compare the `home_age` coefficient to the one from `age_glm` in problem 1. Did accounting for distance and area change your conclusion about 
 home age?
@@ -412,7 +412,7 @@ The model predicts that the probability of soil being above the screening level 
 
 - 0.693 for the ENA area
 
-- 0.544 for the ESA area 
+- 0.545 for the ESA area 
 
 - 0.560 for the SS area
 
@@ -422,9 +422,12 @@ The model predicts that the probability of soil being above the screening level 
 Answer the following questions in 2-3 sentences each.
 
 1. Based on your model, what would you tell the resident with the 100-year-old home? Use your predictions from 2b.
+
+_Based on the model, a 100-year-old home approximately 1.5 km from Exide has about a 54%–69% probability of having soil lead above the EPA screening level, depending on the sampling area. Homes in ESA and SS have similar predicted probabilities of about 55%–56%, while homes in ENA have a higher predicted probability of about 69%._
+
 2. The `dist_exide_km` coefficient was not significantly different from 0. Does that mean Exide didn't contaminate these neighborhoods? Think about the range of distances in the data and what the hypothesis test can and can't tell you.
 
-_Based on the model, a 100-year-old home approximately 1.5 km from Exide has about a 54%–69% probability of having soil lead above the EPA screening level, depending on the sampling area. Homes in ESA and SS have similar predicted probabilities of about 55%–56%, while homes in ENA have a higher predicted probability of about 69%. We did not find evidence of an effect of distance from the Exide facility on soil lead being above EPA screening level, this only means our model was not able to detect a relationship, this does not mean that Exide did not contaminate those neighborhoods. The model estimated effect for every kilometer away from Exide. However, the distances within our data ranged between 1.2 and 2.9 kilometers, which is a limited range fordetecting effects. Including data from properties further away may help improve estimates to determine the relationship._
+_We did not find evidence of an effect of distance from the Exide facility on soil lead being above EPA screening level. This only means our model was not able to detect a relationship. This does not mean that Exide did not contaminate those neighborhoods. The model estimated the effect for every kilometer away from Exide. However, the distances within our data ranged between 1.2 and 2.9 kilometers, which is a limited range for detecting effects. Including data from properties further away may help improve estimates to determine the relationship._
 
 
 ## 3. Simulate data for a Poisson regression
@@ -463,16 +466,16 @@ Keep your values realistic. A year has 365 days, and even a monitor next to a ma
 
 | Parameter | Meaning in this scenario | Sign (+ or -) | Your value |
 |---|---|---|---|
-| $\beta_0$ | Log of the expected number of exceedance days for a monitor at the facility (distance = 0) | | |
-| $\beta_1$ | | | |
+| $\beta_0$ | Log of the expected number of exceedance days for a monitor at the facility (distance = 0) |+|4|
+| $\beta_1$ |Change in the log of expected exceedance days for every additional kilometer away from the facility|-|-0.4|
 
-_Justification for your values here._
+_Exponentiating 4 gives about 55 days, which is approximately 15% of the year and seems like a reasonable number of exceedance days. A negative value was chosen for beta 1 because lead emissions disperse as they travel farther from the facility. Exponentiating -0.4 gives approximately 0.67, which is about a 33% decrease in the expected number of exceedance days per kilometer. A monitor 5 km from the facility would be expected to have about 86.5% fewer exceedance days than a monitor at the facility, about 7 days._
 
 ```{r}
 #| label: sim-params
 
-beta_0 <- _____
-beta_1 <- _____
+beta_0 <- 4
+beta_1 <- -0.4
 ```
 
 ### 3b. Simulate the predictor
@@ -483,7 +486,7 @@ Simulate `N = 100` monitors. Distance from the facility should be continuous, so
 #| label: sim-predictor
 
 N <- 100
-dist_km <- runif(N, min = _____, max = _____)
+dist_km <- runif(N, min = 0, max = 5)
 ```
 
 ### 3c. Simulate the response
@@ -493,8 +496,8 @@ First, calculate the expected number of exceedance days ($\lambda$) using your m
 ```{r}
 #| label: sim-response
 
-lambda <- _____
-days <- rpois(n = _____, lambda = _____)
+lambda <- exp(beta_0 + beta_1 * dist_km)
+days <- rpois(n = N, lambda = lambda)
 
 simulated_monitors <- tibble(
   dist_km,
@@ -510,8 +513,8 @@ Fit a Poisson regression to your simulated data. Then compare the estimated coef
 #| label: sim-fit
 
 sim_glm <- glm(
-  _____ ~ _____,
-  family = _____,
+  days ~ dist_km,
+  family = poisson(link = "log"),
   data = simulated_monitors
 )
 summary(sim_glm)
@@ -519,15 +522,15 @@ summary(sim_glm)
 tibble(
   parameter = c("beta_0", "beta_1"),
   true = c(beta_0, beta_1),
-  estimated = coef(_____),
-  true_multiplier = _____,
-  estimated_multiplier = _____
+  estimated = coef(sim_glm),
+  true_multiplier = exp(true),
+  estimated_multiplier = exp(estimated)
 )
 ```
 
 Interpret the estimated effect of distance in a complete sentence, using the multiplier ($e^{\hat\beta_1}$) rather than the log-scale coefficient. Did the model recover your parameters? Use the standard errors to decide whether the differences between the true and estimated values are larger than you'd expect from chance.
 
-_Your answer here._
+_The model estimates 53.0 exceedance days at the facility, and for every additional kilometer away, the estimated number of exceedance days is multiplied by 0.685, which is approximately a 31.5% decrease per kilometer. The true exceedance at the facility is 54.6 days, and the true multiplier is 0.670, which results in a 33% decrease per kilometer. The model recovered the parameters well: the true values were 4 for beta 0 and -0.4 for beta 1, while the estimated values were 3.97 and -0.378. With standard errors of 0.033 and 0.015 for intercept and distance respectively, the differences between the true and estimated values (0.029 for the intercept and 0.022 for distance) are not larger than we would expect from chance, since both are less than two standard errors (0.066 for the intercept and 0.030 for distance)._
 
 ### 3e. Visualize the simulation
 
@@ -545,28 +548,29 @@ In HW2, you drew straight lines with `geom_abline()`. On the count scale, a Pois
 sim_grid <- tibble(
   dist_km = seq(0, 5, by = 0.05)
 )
-sim_grid$true_lambda <- _____
+sim_grid$true_lambda <- exp(beta_0 + beta_1 * sim_grid$dist_km)
 sim_grid$estimated_lambda <- predict(
-  _____,
-  newdata = _____,
-  type = _____
+  sim_glm,
+  newdata = sim_grid,
+  type = "response"
 )
 ```
+
 
 ```{r}
 #| label: sim-plot
 
-ggplot(simulated_monitors, aes(x = _____, y = _____)) +
+ggplot(simulated_monitors, aes(x = dist_km, y = days)) +
   geom_point(alpha = 0.5) +
   geom_line(
-    aes(y = _____),
+    aes(y = true_lambda),
     data = sim_grid,
     linetype = "dashed",
     linewidth = 1,
-    color = "cornflowerblue"
+    color = "blue"
   ) +
   geom_line(
-    aes(y = _____),
+    aes(y = estimated_lambda),
     data = sim_grid,
     linetype = "solid",
     linewidth = 1,
@@ -577,3 +581,4 @@ ggplot(simulated_monitors, aes(x = _____, y = _____)) +
     y = "Exceedance days per year"
   )
 ```
+
