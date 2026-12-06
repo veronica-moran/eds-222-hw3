@@ -1,0 +1,381 @@
+---
+title: "EDS 222: Midterm Regrades"
+author: "Veronica Moran"
+date: December 4, 2026
+execute:
+  echo: false
+---
+
+```{r}
+library(tidyverse)
+set.seed(123)
+theme_set(theme_bw())
+```
+
+# 3. Model Representations
+
+**Concept Tested**
+
+- Writting an interactive linear model. 
+
+- A predictor with referance and dummy variable
+
+- Slope and Intercept
+
+| Model | Slope |Slope Interpretation||
+|---|---|---|---|
+| Additive | Reference: $\beta_1$ Dummy: $\beta_1$ | Effect of the predictor $x_1$ on the response $y$ is the same for all group levels of the predictor $x_2$ |Slope is the same for the reference and dummy group level(s)|
+| Interactive |Reference: $\beta_1$ Dummy: $\beta_1$ + $\beta_3$ |The effect that the predictor $x_1$ has on the response $y$ is dependent on the predictor $x_2$ - and can be different for all group levels| Slope and Intercept can be different for all $x_2$ predictor group level(s)|
+
+$\beta_2$ = Difference in intercepts between the predictor reference and dummy group level(s)
+
+$\beta_3$ = Difference in slopes between the reference and non-reference group levels.
+
+**Mistakes**
+
+(a) I got confused, the predictor is binary not the response, so I should have used a normal distribution model. I did not finish writting out the notation including additional betas for both $x_2$ levels and the interaction between $x_1$ and $x_2$. I did not calculate coefficients. 
+
+(b) Was left blank. 
+
+## Prescribed Goat Grazing Land Management
+
+Researchers measured native plant `percent_cover` (%) and the `soil` moisture (%) of 50 grassland plots with different management practices(`treatment`: **mowing**, the reference level, and **prescribed grazing**). The lines show the fitted model, `lm(percent_cover ~ soil * treatment , data = grassland)`.
+
+```{r}
+# Random parameters
+grazing_slope_3 <- sample(seq(0.15, 0.25, by = 0.05), size = 1)
+
+b0_3 <- sample(15:25, size = 1)
+b1_3 <- sample(seq(0.9, 1.1, by = 0.01), size = 1)
+b2_3 <- sample(40:50, size = 1)
+b3_3 <- grazing_slope_3 - b1_3
+s_3 <- sample(3:8, size = 1)
+```
+
+
+```{r}
+#| fig-align: center
+
+# Choose parameters
+beta_0 <- b0_3    # Intercept for mowing
+beta_1 <- b1_3      # Slope for mowing
+beta_2 <- b2_3      # Difference in intercepts
+beta_3 <- b3_3    # Difference in slopes (interaction)
+sigma <- s_3    # Standard deviation of the residuals
+
+# Simulate Predictors
+
+# Sample size
+N <- 50
+
+# Soil moisture (%)
+soil <- runif(N, min = 5, max = 45)
+
+# Grassland management types
+treatment <- sample(c("Mowing", "Prescribed Grazing"), N, replace = TRUE)
+
+# Dummy variable
+grazing <- ifelse(treatment == "Prescribed Grazing", 1, 0)
+
+# Simulate Response
+cover_expected <- beta_0 + beta_1 * soil + beta_2 * grazing + beta_3 * soil * grazing
+
+# Generating observed cover values
+# around the expected values with normally distributed residuals
+percent_cover <- rnorm(n = N, mean = cover_expected, sd = sigma)
+
+# Combining simulated predictors and response into a tibble
+grassland <- tibble(
+  soil,
+  treatment,
+  percent_cover
+)
+
+# Fit the model
+
+# Interactive linear model: percent cover in response to soil moisture
+# effect of soil moisture varies by treatment
+sim_lm <- lm(percent_cover ~ soil * treatment, data = grassland)
+
+# Slope and Intercept Dataframe
+
+# Storing estimated coefficients from model
+betas_hat <- coef(sim_lm)
+
+# Intercepts and slopes for the estimated mowing and grazing lines
+model_lines <- tibble(
+  treatment = c("Mowing", "Prescribed Grazing"),
+  intercept = c(
+    betas_hat[1], # Estimated mowing intercept
+    # Estimated grazing intercept: mowing intercept + difference between grazing and mowing intercept
+    betas_hat[1] + betas_hat[3] 
+  ),
+  slope = c(
+    betas_hat[2], # Estimated mowing slope
+    # Estimated grazing slope: mowing slope + difference between grazing and mowing slope
+    betas_hat[2] + betas_hat[4] 
+  )
+)
+
+
+
+# Visualize
+
+# Creating plot of simulated observations with true and estimated model lines
+ggplot(grassland, aes(x = soil, y = percent_cover)) +
+  geom_point(shape = 1) + 
+  geom_abline( # Adding true and estimated mowing and grazing lines
+    aes(intercept = intercept, slope = slope, color = treatment),
+    data = model_lines,
+    linewidth = 1
+  ) +
+  scale_color_manual(values = c("Mowing" = "cornflowerblue", "Prescribed Grazing" = "firebrick")) +
+  coord_cartesian(xlim = c(0, 45), ylim = c(15, 80), expand = FALSE) +
+  labs(
+    x = "Soil Moisture (%)",
+    y = "Native Plant Percent Cover (%)",
+    color = "Management Practice"
+  )
+```
+
+
+
+**(a)** Write the model in statistical notation, using values you read from the figure (approximate is fine). Define your dummy variable. You can write $\sigma$ for the residual standard deviation.
+
+
+![3a.](q3_a.jpg){width=95%}
+
+
+**(b)** In one sentence, what does the coefficient on `soil:treatmentPrescribed Grazing` mean? Is it positive or negative?
+
+![3b.](q3_b.jpg){width=95%}
+
+# 3. Interpreting Inference
+
+**Concept Tested**
+
+- Distinguishing between null and bootstrap distribution
+
+- Interpreting the distribution and estimating summary statistics
+- Precision of sample estimates: measure of spread
+  - Standard deviation: measures variability, how much observed samples vary from the mean 
+  - Standard Error: measures precision of estimates, across repeated samples
+    - Approximately 95% of estimates fall within 2 SE of the center.
+    
+- Hypothesis testing
+  - p-value: how consistent data is with random chance under the null hypothesis
+  - rejecting vs failure to reject: absence of evidence is not evidence of absence
+- Confidence intervals - range of plausible values
+  - Confidence in method capturing true population across repeated sampling
+  - At a 95% level, with repeated sampling from the population, approximately 95% of the confidence intervals will capture the true population parameter.
+  
+- Precision increases with larger sample sizes
+
+
+| Distribution | Repeated Sampling Type | Measure of Spread | Center |
+|---|---|---|---|
+| Null | Permutation | Standard deviation of null distribution | At 0 |
+| Bootstrap | Bootstrap | Standard Error = Standard deviation of bootstrap distribution | At $\hat{\beta}_1$ |
+
+
+**Mistakes**
+
+(a) Correct
+
+(b) Tried to estimate middle 95% at n=15. I estimated the lower boundary at -0.004 and the upper boundary at .044. Then got the difference, 0.048. Multiplied by 0.5 to get the 1 SE and got 0.024. But I should have multiplied by 0.025 to get 0.012.
+
+(c) I tried to estimate and interpret p-value of n = 60 graph, not sure why.
+
+## Simulated Population of Rocky Intertidal Reefs
+
+```{r}
+# Random parameters
+b0_4 <- sample(15:25, size = 1)
+b_1_4 <- sample(seq(4.8, 5.6, by = 0.1), size = 1)
+s_4 <- sample(seq(7.5, 9.5, by = 0.1), size = 1)
+```
+
+
+
+```{r}
+#| fig-align: center
+# Parameters
+beta_0 <- b0_4 # Intercept: mussel percent cover when sea star density loss is 0
+beta_1 <- b_1_4   # Slope: change in percent cover per sea star/m^2 lost
+sigma <- s_4   # Standard deviation of the residuals
+n_sims <- 1000
+
+beta_hat_20 <- replicate(
+  n_sims,
+  {
+    # Simulate predictor
+    loss <- runif(20, min = 0, max = 10)
+
+    # Simulate expected response
+    percent_cover <- beta_0 + beta_1 * loss
+
+    # Generate observed values
+    mussel_pct <- rnorm(20, mean = percent_cover, sd = sigma)
+
+    # Create a tibble
+    reefs <- tibble(loss, mussel_pct)
+
+    # Fit the model
+    mussel_lm <- lm(mussel_pct ~ loss, data = reefs)
+
+    # Extract estimated slope
+    coef(mussel_lm)[2]
+  }
+)
+
+
+beta_hat_80 <- replicate(
+  n_sims,
+  {
+    # Simulate predictor
+    loss <- runif(80, min = 0, max = 10)
+
+    # Simulate expected response
+    percent_cover <- beta_0 + beta_1 * loss
+
+    # Generate observed values
+    mussel_pct <- rnorm(80, mean = percent_cover, sd = sigma)
+
+    # Create a tibble
+    reefs <- tibble(loss, mussel_pct)
+
+    # Fit the model
+    mussel_lm <- lm(mussel_pct ~ loss, data = reefs)
+
+    # Extract estimated slope
+    coef(mussel_lm)[2]
+  }
+)
+
+samples_20 <- tibble(
+  beta_hat = beta_hat_20,
+  sample_size = "n = 20"
+)
+
+samples_80 <- tibble(
+  beta_hat = beta_hat_80,
+  sample_size = "n = 80"
+)
+
+sampling_dist <- bind_rows(samples_20, samples_80)
+
+# Visualize the data
+sampling_dist |>
+  ggplot(aes(beta_hat)) +
+  geom_histogram(binwidth = 0.25, fill = "lightgray", color = "black") +
+  facet_wrap(~sample_size, ncol = 1) +
+  scale_x_continuous(n.breaks = 10) +
+  labs(
+    x = "Estimated slope (Mussel % cover per sea star/m² lost)",
+    y = "Count"
+  )
+
+```
+
+
+
+In a simulated population of rocky intertidal `reefs`, each individual seastar /m² `loss` raises mussel `percent_cover` by $\beta_1$ = 5 %. We drew 1,000 samples of 20 reefs and 1,000 samples of 80 reefs, and fit `lm(mussel_pct ~ loss)` to each. The histograms show the 1,000 values of $\hat{\beta}_1$ for each sample size.
+
+(a) What is the name for this kind of distribution?
+
+    Bootstrap distribution, because of repeated sampling.
+
+(b) Approximate the standard error of $\hat{\beta}_1$ for each sample size.
+
+
+(c) A researcher measured 20 real rocky intertidal reefs and got p = 0.18 for loss. They conclude, “Loss of sea star density doesn’t affect mussel percent cover.” Use the histograms to explain what’s wrong.
+
+![a](a.jpg){width=95%}
+
+# Water Quality Standard Exceedance
+
+# 7. Probability
+
+**Concept Tested**
+- This question tested the ability to correctly draw a DAG, identify the predictors, response, confounders, mediators, and collider to estimate the total effect. 
+
+- Correctly writting the logistic regression model, hypothesis test and interpretations. 
+
+- Calculating a probability.
+
+
+**Mistakes**
+(a) DAG: I was missing the causal relationships between overdraft and both well depth and well failure. I also incorrectly drew an arrow from age to pump depth.
+
+(b) Correct
+
+(c) I didnt write the Bernoulli distribution correctly. I left out overdraft as a predictor in my statistical model. I also did not define the dummy variable or provide the glm() formula and family argument. Ran out of time
+
+(d) Ran out of time.
+
+(e) Ran out of time
+
+During rainfall events, E. coli concentrations in streams can exceed water quality standards, posing a health risk to people recreating in these waters. A water quality monitoring program collected samples from 400 stream sites to determine whether E. coli concentrations exceeded 400 MPN/100 mL (`exceedance`: 1 = exceeded, 0 = did not exceed).For each site, they also recorded stream flow rate (`flow`, m³/s),rainfall within the previous 72 hours (`rainfall`, mm), whether thesite was located in a predominantly urban watershed (`urban`: No the reference level, or Yes), and suspended sediment concentration (`sediment`, mg/L).
+
+Rainfall increases stream flow and carries bacteria from surrounding land into streams. Urban watersheds experience higher stream flows due to increased runoff from impervious surfaces and may have higher concentrations of E. coli due to sources of contamination such as leaking sewer systems. E. coli can attach to sediment particles that settle at the bottom of streams. Higher stream flows can resuspend these particles, introducing bacteria back into the water column. Stream flow can also affect E. coli concentrations through other processes, such as dilution.
+
+| Variable | Description |
+|---|---|
+| `exceedance` | 1 if E. coli concentration exceeded 400 MPN/100 mL, 0 if not |
+| `flow` | Stream flow rate (m³/s) |
+| `rainfall` | Precipitation during the previous 72 hours (mm) |
+| `urban` | Is the stream located in a predominantly urban watershed? No (reference level) or Yes |
+| `sediment` | Suspended sediment concentration (mg/L) |
+
+### (a) DAG
+
+Draw a DAG with all five variables.
+
+
+### (b) Choose variables
+
+We want the total effect of stream flow rate on the probability that a stream exceeds the state E. coli water quality standard. 
+Which variables should you include, and which should you leave out? 
+Say why, using the terms confounder, collider, and mediator where they apply.
+
+
+### (c) Model
+
+Write your model in statistical notation (use $\beta$s, not numbers). Include the distribution of the response, and define any dummy variables. Then write the formula you'd put in `glm()`, and its `family` argument.
+
+
+### (d) Inference
+
+i. Which model matches your answer to (b)? Use it for the rest of this question.
+```r
+stream_a <- glm(
+  exceedance ~ flow + urban + rainfall,
+  family = binomial(link = "logit"),
+  data = streams
+)
+coef(summary(stream_a))
+```
+
+| | Estimate | Std. Error | z value | Pr(>\|z\|) |
+|---|---:|---:|---:|---:|
+| (Intercept) | -2.806 | 0.326 | -8.603 | <0.001 |
+| flow | 0.567 | 0.177 | 3.206 | 0.001 |
+| urbanYes | 0.978 | 0.252 | 3.877 | <0.001 |
+| rainfall | 0.030 | 0.011 | 2.632 | 0.008 |
+
+ii. State $H_0$ and $H_A$ for the effect of stream flow rate on E. coli exceedance, in words and in terms of a $\beta$.
+
+
+iii. Interpret the p-value for `flow` in a sentence. Do you reject $H_0$?
+
+
+### (e) Interpretation
+
+i. Interpret the coefficient on `flow` from your model in a sentence, with units.
+
+
+ii. (3 points) Calculate the probability that a stream with a flow rate of 2 m³/s, receiving 25 mm of rainfall during the previous 72 hours, and located in a predominantly urban watershed exceeded the state E. coli water quality standard. Show your work.
+
+![b](b.jpg){width=95%}
+
+![c](c.jpg){width=95%}
